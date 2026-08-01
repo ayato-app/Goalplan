@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0C0E15" />
+<title>千葉大学 国際教養学部 合格プランナー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0C0E15; }
+  button { font-family: inherit; }
+  button:focus-visible {
+    outline: 2px solid #E8B248;
+    outline-offset: 2px;
+  }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: #272C3C; border-radius: 8px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root">
+  <div style="min-height:100vh;background:#0C0E15;color:#5B6178;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:13px;">読み込み中…</div>
+</div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* ------------------------------------------------------------------ */
+/*  Design tokens                                                      */
+/* ------------------------------------------------------------------ */
+const T = {
+  bg: "#0C0E15",
+  card: "#171A25",
+  cardElevated: "#1D2130",
+  border: "#272C3C",
+  borderSoft: "#20232F",
+  text: "#ECEDF3",
+  textSoft: "#9096AC",
+  textFaint: "#5B6178",
+  gold: "#E8B248",
+  goldSoft: "rgba(232,178,72,0.14)",
+  rose: "#DD8FA6",
+  roseSoft: "rgba(221,143,166,0.14)",
+  teal: "#5EBBB2",
+  tealSoft: "rgba(94,187,178,0.14)",
+  lavender: "#9C97DE",
+  lavenderSoft: "rgba(156,151,222,0.14)",
+};
+
+const SERIF = '"Shippori Mincho B1", serif';
+const SANS = '"Noto Sans JP", sans-serif';
+
+/* ------------------------------------------------------------------ */
+/*  Minimal inline icon set (no external icon package needed)          */
+/* ------------------------------------------------------------------ */
+function IconBase({ size = 16, color = "currentColor", strokeWidth = 2, children, ...rest }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+      strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+      {children}
+    </svg>
+  );
+}
+function CheckIcon(props) { return <IconBase {...props}><polyline points="20 6 9 17 4 12" /></IconBase>; }
+function ChevronDownIcon(props) { return <IconBase {...props}><polyline points="6 9 12 15 18 9" /></IconBase>; }
+function ClockIcon(props) { return <IconBase {...props}><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15.5 14" /></IconBase>; }
+function FlameIcon(props) { return <IconBase {...props}><path d="M12 22c4 0 7-3 7-7 0-5-4-6-4-11-3 2-3 6-3 6s-2-1-2-4c-3 2-5 5-5 9 0 4 3 7 7 7z" /></IconBase>; }
+function GraduationCapIcon(props) { return <IconBase {...props}><path d="M12 3 2 8l10 5 10-5-10-5z" /><path d="M6 10.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-5.5" /></IconBase>; }
+function CalendarIcon(props) { return <IconBase {...props}><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></IconBase>; }
+function ListChecksIcon(props) {
+  return <IconBase {...props}>
+    <polyline points="3 6 4 7 6 5" /><line x1="9" y1="6" x2="21" y2="6" />
+    <polyline points="3 12 4 13 6 11" /><line x1="9" y1="12" x2="21" y2="12" />
+    <polyline points="3 18 4 19 6 17" /><line x1="9" y1="18" x2="21" y2="18" />
+  </IconBase>;
+}
+function BookOpenIcon(props) { return <IconBase {...props}><path d="M12 7c-2-2-6-2-9-1v13c3-1 7-1 9 1 2-2 6-2 9-1V6c-3-1-7-1-9 1z" /><line x1="12" y1="7" x2="12" y2="20" /></IconBase>; }
+function RotateCcwIcon(props) { return <IconBase {...props}><path d="M3 12a9 9 0 1 0 3-6.7" /><polyline points="3 3 3 9 9 9" /></IconBase>; }
+
+/* ------------------------------------------------------------------ */
+/*  Subject metadata                                                   */
+/* ------------------------------------------------------------------ */
+const SUBJECTS = {
+  math: { label: "数学", badge: "数学", color: T.gold, soft: T.goldSoft },
+  kokugo: { label: "国語", badge: "国語", color: T.rose, soft: T.roseSoft },
+  eigo: { label: "英語", badge: "英語", color: T.teal, soft: T.tealSoft },
+  chiri: { label: "地理", badge: "地理", color: T.lavender, soft: T.lavenderSoft },
+  koumin: { label: "公共・政治経済", badge: "公民", color: T.lavender, soft: T.lavenderSoft },
+  seibutsu: { label: "生物基礎", badge: "生物", color: T.lavender, soft: T.lavenderSoft },
+  chigaku: { label: "地学基礎", badge: "地学", color: T.lavender, soft: T.lavenderSoft },
+  jouhou: { label: "情報", badge: "情報", color: T.lavender, soft: T.lavenderSoft },
+};
+
+const GROUPS = [
+  { key: "math", label: "数学", color: T.gold, subjects: ["math"] },
+  { key: "kokugo", label: "国語", color: T.rose, subjects: ["kokugo"] },
+  { key: "eigo", label: "英語", color: T.teal, subjects: ["eigo"] },
+  { key: "rotation", label: "理社情", color: T.lavender, subjects: ["chiri", "koumin", "seibutsu", "chigaku", "jouhou"] },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Phase metadata                                                     */
+/* ------------------------------------------------------------------ */
+const PHASES = [
+  { id: 1, title: "補習期間・基礎固め", range: "7/21〜7/31", hours: "7時間/日", theme: "数学ⅠA全範囲を一巡+英単語文法の土台作り" },
+  { id: 2, title: "移行期・弱点分析", range: "8/1〜8/2", hours: "11時間/日", theme: "数学ⅡBC開始+記述・英作文への移行" },
+  { id: 3, title: "模試(マーク型)", range: "8/3〜8/4", hours: "3時間/日", theme: "模試+復習(理社情含む)" },
+  { id: 4, title: "集中特訓期", range: "8/5〜8/16", hours: "11時間/日(8/10・8/13は1時間)", theme: "数学ⅡBC完成+二次記述力の土台作り" },
+  { id: 5, title: "模試(記述型)", range: "8/17", hours: "3時間/日", theme: "模試+復習(社会科目含む)" },
+  { id: 6, title: "総仕上げ期", range: "8/18〜8/31", hours: "4時間/日", theme: "数学中心の二次過去問演習+週内で英国理社情をローテーション" },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Daily plan data (transcribed from the PDF)                         */
+/* ------------------------------------------------------------------ */
+const PLAN = [
+  { date: "07-21", wd: "火", phase: 1, goal: "数学ⅠA「数と式」の基礎を完成させる", tasks: [
+    { sub: "math", h: 3.5, t: "数と式(展開・因数分解・整式の除法)+基礎問題演習" },
+    { sub: "kokugo", h: 1.5, t: "現代文重要語彙100(1-100)+評論文読解1題" },
+    { sub: "eigo", h: 2.0, t: "単語(1-100)+文法(時制)+リスニング15分" },
+  ]},
+  { date: "07-22", wd: "水", phase: 1, goal: "二次関数の土台「実数・不等式」を固める", tasks: [
+    { sub: "math", h: 3.0, t: "実数・絶対値・不等式の基礎" },
+    { sub: "kokugo", h: 1.5, t: "古文文法-助動詞①(基礎12個の半分)" },
+    { sub: "eigo", h: 2.0, t: "単語(101-200)+文法(態)+リスニング" },
+    { sub: "chiri", h: 0.5, t: "①自然環境(地形)" },
+  ]},
+  { date: "07-23", wd: "木", phase: 1, goal: "二次関数のグラフを得点源にする", tasks: [
+    { sub: "math", h: 3.0, t: "二次関数のグラフ(頂点・軸・平行移動)" },
+    { sub: "kokugo", h: 1.5, t: "現代文-小説読解1題" },
+    { sub: "eigo", h: 2.0, t: "単語(201-300)+文法(助動詞)+リスニング" },
+    { sub: "koumin", h: 0.5, t: "①日本国憲法・統治機構" },
+  ]},
+  { date: "07-24", wd: "金", phase: 1, goal: "二次関数の最大最小・二次方程式を完全マスター", tasks: [
+    { sub: "math", h: 3.0, t: "二次関数の最大最小・二次方程式" },
+    { sub: "kokugo", h: 1.5, t: "古文文法-助動詞②(残り半分)" },
+    { sub: "eigo", h: 2.0, t: "単語(301-400)+文法(仮定法)+リスニング" },
+    { sub: "chigaku", h: 0.5, t: "①地球の内部構造" },
+  ]},
+  { date: "07-25", wd: "土", phase: 1, goal: "二次不等式まで解き切れるようにする", tasks: [
+    { sub: "math", h: 3.5, t: "二次不等式+基礎問題演習" },
+    { sub: "kokugo", h: 1.5, t: "漢文句法-基礎①(再読文字・否定形)" },
+    { sub: "eigo", h: 2.0, t: "単語(401-500)+長文読解1題+リスニング" },
+  ]},
+  { date: "07-26", wd: "日", phase: 1, goal: "週の総復習+図形と計量の基礎習得", tasks: [
+    { sub: "math", h: 3.0, t: "図形と計量(三角比・正弦定理・余弦定理)" },
+    { sub: "kokugo", h: 1.5, t: "現代文-評論読解+要約演習" },
+    { sub: "eigo", h: 2.0, t: "文法(不定詞・動名詞・分詞)総復習+リスニング" },
+    { sub: "seibutsu", h: 0.5, t: "①細胞・代謝(総復習)" },
+  ]},
+  { date: "07-27", wd: "月", phase: 1, goal: "データの分析を完成させ数学ⅠA主要単元を一巡", tasks: [
+    { sub: "math", h: 3.0, t: "データの分析(代表値・分散・相関係数)" },
+    { sub: "kokugo", h: 1.5, t: "古文単語(1-50)+古文読解1題" },
+    { sub: "eigo", h: 2.0, t: "単語(501-600)+文法(関係詞)+リスニング" },
+    { sub: "chigaku", h: 0.5, t: "②プレートテクトニクス" },
+  ]},
+  { date: "07-28", wd: "火", phase: 1, goal: "場合の数を得点源にし、情報の学習をスタートする", tasks: [
+    { sub: "math", h: 3.0, t: "場合の数(順列・組合せ)" },
+    { sub: "kokugo", h: 1.5, t: "漢文句法-基礎②" },
+    { sub: "eigo", h: 2.0, t: "単語(601-700)+長文読解1題+リスニング" },
+    { sub: "jouhou", h: 0.5, t: "①情報社会とデータ活用" },
+  ]},
+  { date: "07-29", wd: "水", phase: 1, goal: "確率(基礎〜条件付き確率)まで解けるようにする", tasks: [
+    { sub: "math", h: 3.0, t: "確率(基礎〜条件付き確率)" },
+    { sub: "kokugo", h: 1.5, t: "現代文重要語彙100(101-200)+評論読解1題" },
+    { sub: "eigo", h: 2.0, t: "文法(比較・接続詞)+リスニング" },
+    { sub: "chiri", h: 0.5, t: "②自然環境(気候)" },
+  ]},
+  { date: "07-30", wd: "木", phase: 1, goal: "数学ⅠA全範囲の弱点を洗い出す", tasks: [
+    { sub: "math", h: 3.0, t: "数学ⅠA総復習(弱点洗い出し+問題演習)" },
+    { sub: "kokugo", h: 1.5, t: "古文単語(51-100)+古文読解1題" },
+    { sub: "eigo", h: 2.0, t: "単語(701-800)+長文読解1題+リスニング" },
+    { sub: "koumin", h: 0.5, t: "②国際政治" },
+  ]},
+  { date: "07-31", wd: "金", phase: 1, goal: "数学ⅠAを共通テスト形式の時間感覚で解き切る", tasks: [
+    { sub: "math", h: 3.0, t: "数学ⅠA実力テスト(共通テスト形式・時間計測)" },
+    { sub: "kokugo", h: 1.5, t: "国語総復習(現代文・古文・漢文ミニテスト)" },
+    { sub: "eigo", h: 2.0, t: "英語総復習(単語テスト+文法まとめ)+リスニング" },
+    { sub: "chigaku", h: 0.5, t: "③火山・地震" },
+  ]},
+  { date: "08-01", wd: "土", phase: 2, goal: "数学ⅡBCをスタートし英作文の土台を作る", tasks: [
+    { sub: "math", h: 4.0, t: "式と証明・複素数と方程式" },
+    { sub: "kokugo", h: 2.5, t: "現代文-記述問題演習(要約・説明)スタート" },
+    { sub: "eigo", h: 2.5, t: "英作文基礎(和文英訳)+単語(801-900)+リスニング" },
+    { sub: "jouhou", h: 2.0, t: "②アルゴリズムとプログラミング基礎" },
+  ]},
+  { date: "08-02", wd: "日", phase: 2, goal: "図形と方程式を固め、長文読解力を底上げする", tasks: [
+    { sub: "math", h: 4.0, t: "図形と方程式" },
+    { sub: "kokugo", h: 2.5, t: "古文-助詞・敬語+読解演習" },
+    { sub: "eigo", h: 2.5, t: "長文読解(応用)2題+リスニング" },
+    { sub: "seibutsu", h: 2.0, t: "②遺伝子(総復習)" },
+  ]},
+  { date: "08-03", wd: "月", phase: 3, exam: true, goal: "模試の結果から数学の課題を正確に把握し、弱点科目(地学基礎)を解き直す", tasks: [
+    { sub: "math", h: 0.75, t: "模試の解き直し" },
+    { sub: "kokugo", h: 0.75, t: "模試の解き直し" },
+    { sub: "eigo", h: 0.75, t: "模試の解き直し" },
+    { sub: "chigaku", h: 0.75, t: "模試の解き直し(重点科目)" },
+  ]},
+  { date: "08-04", wd: "火", phase: 3, exam: true, goal: "模試の間違いを完全に理解し、弱点科目(情報)を解き直す", tasks: [
+    { sub: "math", h: 0.75, t: "模試の解き直し・弱点分野の特定" },
+    { sub: "kokugo", h: 0.75, t: "模試の解き直し・弱点分野の特定" },
+    { sub: "eigo", h: 0.75, t: "模試の解き直し・弱点分野の特定" },
+    { sub: "jouhou", h: 0.75, t: "模試の解き直し(重点科目)" },
+  ]},
+  { date: "08-05", wd: "水", phase: 4, goal: "三角関数を得点源にする", tasks: [
+    { sub: "math", h: 4.0, t: "三角関数" },
+    { sub: "kokugo", h: 2.5, t: "漢文-句法総復習+読解演習" },
+    { sub: "eigo", h: 2.5, t: "英作文(自由英作文基礎)+リスニング" },
+    { sub: "chiri", h: 2.0, t: "③農業・工業" },
+  ]},
+  { date: "08-06", wd: "木", phase: 4, goal: "指数・対数関数を計算ミスなく解く", tasks: [
+    { sub: "math", h: 4.0, t: "指数関数・対数関数" },
+    { sub: "kokugo", h: 2.5, t: "現代文-記述演習(理由説明)" },
+    { sub: "eigo", h: 2.5, t: "長文読解(千葉大形式意識)+要約演習+リスニング" },
+    { sub: "koumin", h: 2.0, t: "③市場・金融" },
+  ]},
+  { date: "08-07", wd: "金", phase: 4, goal: "微分(接線・増減表)を確実に得点する", tasks: [
+    { sub: "math", h: 4.0, t: "微分(接線・増減表)" },
+    { sub: "kokugo", h: 2.5, t: "古文-単語(101-150)+読解演習" },
+    { sub: "eigo", h: 2.5, t: "単語(901-1000)+英作文添削+リスニング" },
+    { sub: "chigaku", h: 2.0, t: "④大気と海洋" },
+  ]},
+  { date: "08-08", wd: "土", phase: 4, goal: "積分計算(面積)を得点源にする", tasks: [
+    { sub: "math", h: 4.0, t: "積分(面積計算)" },
+    { sub: "kokugo", h: 2.5, t: "現代文-記述演習(内容説明)" },
+    { sub: "eigo", h: 2.5, t: "長文読解演習+文法総合問題+リスニング" },
+    { sub: "jouhou", h: 2.0, t: "③2進数・情報デジタル化" },
+  ]},
+  { date: "08-09", wd: "日", phase: 4, goal: "数列の基礎(等差・等比・Σ計算)を固める", tasks: [
+    { sub: "math", h: 4.0, t: "数列(等差・等比・Σ計算)" },
+    { sub: "kokugo", h: 2.5, t: "古文-文法総復習+読解演習" },
+    { sub: "eigo", h: 2.5, t: "リスニング強化day(過去問形式)+単語復習" },
+    { sub: "seibutsu", h: 2.0, t: "③体内環境の維持(総復習)" },
+  ]},
+  { date: "08-10", wd: "月", phase: 4, special: true, goal: "無理せず最低限の暗記維持に留める", tasks: [
+    { sub: "math", h: 0.5, t: "公式カードの見直しのみ" },
+    { sub: "eigo", h: 0.5, t: "単語アプリでスキマ復習" },
+  ]},
+  { date: "08-11", wd: "火", phase: 4, goal: "数列の漸化式パターンを一通り解けるようにする", tasks: [
+    { sub: "math", h: 4.0, t: "数列(漸化式)" },
+    { sub: "kokugo", h: 2.5, t: "漢文-読解演習+句法確認" },
+    { sub: "eigo", h: 2.5, t: "英作文(要約英作文)+リスニング" },
+    { sub: "jouhou", h: 2.0, t: "④ネットワークの仕組み" },
+  ]},
+  { date: "08-12", wd: "水", phase: 4, goal: "平面ベクトルの基本演算をマスターする", tasks: [
+    { sub: "math", h: 4.0, t: "ベクトル(平面)" },
+    { sub: "kokugo", h: 2.5, t: "現代文-評論記述演習(千葉大形式を意識)" },
+    { sub: "eigo", h: 2.5, t: "長文読解(記述式設問対応)+リスニング" },
+    { sub: "chiri", h: 2.0, t: "④人口・都市" },
+  ]},
+  { date: "08-13", wd: "木", phase: 4, special: true, goal: "無理せず最低限の暗記維持に留める", tasks: [
+    { sub: "kokugo", h: 0.5, t: "古文単語の見直しのみ" },
+    { sub: "eigo", h: 0.5, t: "リスニングの聞き流し" },
+  ]},
+  { date: "08-14", wd: "金", phase: 4, goal: "空間ベクトルまで一気に仕上げる", tasks: [
+    { sub: "math", h: 4.0, t: "ベクトル(空間)" },
+    { sub: "kokugo", h: 2.5, t: "古文-読解演習(標準レベル)" },
+    { sub: "eigo", h: 2.5, t: "二次試験過去問英語①+復習" },
+    { sub: "chigaku", h: 2.0, t: "⑤気象" },
+  ]},
+  { date: "08-15", wd: "土", phase: 4, goal: "統計的な推測を仕上げ数学ⅡBC一巡完了", tasks: [
+    { sub: "math", h: 4.0, t: "統計的な推測" },
+    { sub: "kokugo", h: 2.5, t: "現代文-小説記述演習" },
+    { sub: "eigo", h: 2.5, t: "英作文添削+リスニング" },
+    { sub: "jouhou", h: 2.0, t: "⑤情報セキュリティ" },
+  ]},
+  { date: "08-16", wd: "日", phase: 4, goal: "数学ⅡBC全範囲を制限時間内で解き切る", tasks: [
+    { sub: "math", h: 4.0, t: "数学ⅡBC総復習+実力テスト形式演習" },
+    { sub: "kokugo", h: 2.5, t: "国語総合演習(共通テスト形式+記述)" },
+    { sub: "eigo", h: 2.5, t: "英語総合演習(共通テスト形式+記述)+リスニング" },
+    { sub: "seibutsu", h: 2.0, t: "④免疫(総復習)" },
+  ]},
+  { date: "08-17", wd: "月", phase: 5, exam: true, goal: "集中期の成果を検証し、総仕上げ期の課題を洗い出す", tasks: [
+    { sub: "math", h: 0.75, t: "模試の解き直し(記述の書き方中心)" },
+    { sub: "kokugo", h: 0.75, t: "模試の解き直し(記述の書き方中心)" },
+    { sub: "eigo", h: 0.75, t: "模試の解き直し(記述の書き方中心)" },
+    { sub: "chiri", h: 0.35, t: "模試の解き直し" },
+    { sub: "koumin", h: 0.4, t: "模試の解き直し" },
+  ]},
+  { date: "08-18", wd: "火", phase: 6, goal: "二次数学の過去問演習を再開する", tasks: [
+    { sub: "math", h: 2.0, t: "二次試験過去問数学①+復習" },
+    { sub: "kokugo", h: 2.0, t: "二次過去問国語①(現代文)+復習" },
+  ]},
+  { date: "08-19", wd: "水", phase: 6, goal: "数学の苦手分野(場合の数・確率)を過去問レベルで確認する", tasks: [
+    { sub: "math", h: 2.0, t: "苦手分野ピンポイント演習(場合の数・確率)" },
+    { sub: "eigo", h: 2.0, t: "二次過去問英語①+復習" },
+  ]},
+  { date: "08-20", wd: "木", phase: 6, goal: "数学の記述答案の精度を上げ、公共政治経済の残り範囲を潰す", tasks: [
+    { sub: "math", h: 2.0, t: "二次試験過去問数学②+復習" },
+    { sub: "koumin", h: 2.0, t: "④財政・社会保障" },
+  ]},
+  { date: "08-21", wd: "金", phase: 6, goal: "微分積分の弱点を過去問レベルへ引き上げる", tasks: [
+    { sub: "math", h: 2.0, t: "苦手分野ピンポイント演習(微分積分)" },
+    { sub: "kokugo", h: 2.0, t: "二次過去問国語②(古文)+復習" },
+  ]},
+  { date: "08-22", wd: "土", phase: 6, goal: "二次数学の過去問演習+英作文力を上げる", tasks: [
+    { sub: "math", h: 2.0, t: "二次試験過去問数学③+復習" },
+    { sub: "eigo", h: 2.0, t: "二次過去問英語②+英作文演習" },
+  ]},
+  { date: "08-23", wd: "日", phase: 6, goal: "共通テスト形式で数学を確認し、地学基礎の残り範囲を潰す", tasks: [
+    { sub: "math", h: 2.0, t: "共通テスト形式総合演習①" },
+    { sub: "chigaku", h: 2.0, t: "⑥太陽系と恒星" },
+  ]},
+  { date: "08-24", wd: "月", phase: 6, goal: "数学の答案の型をさらに安定させる", tasks: [
+    { sub: "math", h: 2.0, t: "二次試験過去問数学④+復習" },
+    { sub: "kokugo", h: 2.0, t: "二次過去問国語③(漢文)+復習" },
+  ]},
+  { date: "08-25", wd: "火", phase: 6, goal: "数列・ベクトルの弱点を仕上げる", tasks: [
+    { sub: "math", h: 2.0, t: "苦手分野ピンポイント演習(ベクトル・数列)" },
+    { sub: "eigo", h: 2.0, t: "長文精読+語彙確認" },
+  ]},
+  { date: "08-26", wd: "水", phase: 6, goal: "二次数学の過去問演習+情報の残り範囲を潰す", tasks: [
+    { sub: "math", h: 2.0, t: "二次試験過去問数学⑤+復習" },
+    { sub: "jouhou", h: 2.0, t: "⑥データベース基礎+モデル化とシミュレーション" },
+  ]},
+  { date: "08-27", wd: "木", phase: 6, goal: "共通テスト形式で数学を確認し、記述添削の視点を整理する", tasks: [
+    { sub: "math", h: 2.0, t: "共通テスト形式総合演習②" },
+    { sub: "kokugo", h: 2.0, t: "記述添削ポイント整理+現代文記述演習" },
+  ]},
+  { date: "08-28", wd: "金", phase: 6, goal: "数学ⅠA・ⅡBCの抜けを最終確認し、英作文を仕上げる", tasks: [
+    { sub: "math", h: 2.0, t: "総復習(数学ⅠA・ⅡBC弱点のみ)" },
+    { sub: "eigo", h: 2.0, t: "英作文最終仕上げ+添削" },
+  ]},
+  { date: "08-29", wd: "土", phase: 6, goal: "共通テスト形式で数学を確認し、情報を総復習する", tasks: [
+    { sub: "math", h: 2.0, t: "共通テスト形式総合演習③" },
+    { sub: "jouhou", h: 2.0, t: "⑦総復習" },
+  ]},
+  { date: "08-30", wd: "日", phase: 6, goal: "数学の苦手単元を仕上げ、古文漢文を最終確認する", tasks: [
+    { sub: "math", h: 2.0, t: "総復習(苦手単元の解き直し)" },
+    { sub: "kokugo", h: 2.0, t: "古文漢文総復習+文法最終確認" },
+  ]},
+  { date: "08-31", wd: "月", phase: 6, exam: true, goal: "8月の総仕上げとして全科目の実力を時間計測で確認する", tasks: [
+    { sub: "math", h: 2.0, t: "月末実力テスト(共通テスト形式・時間計測)" },
+    { sub: "kokugo", h: 0.5, t: "国語総復習" },
+    { sub: "eigo", h: 0.5, t: "英語総復習" },
+    { sub: "chiri", h: 0.2, t: "総まとめ確認テスト" },
+    { sub: "koumin", h: 0.2, t: "総まとめ確認テスト" },
+    { sub: "seibutsu", h: 0.2, t: "総まとめ確認テスト" },
+    { sub: "chigaku", h: 0.2, t: "総まとめ確認テスト" },
+    { sub: "jouhou", h: 0.2, t: "総まとめ確認テスト" },
+  ]},
+];
+
+/* ------------------------------------------------------------------ */
+/*  Overview tab reference data                                        */
+/* ------------------------------------------------------------------ */
+const SUBJECT_ANALYSIS = [
+  { sub: "math", mark: "42 / 44", desc: "42", ev: "最大の課題。共通テスト・二次どちらも最弱" },
+  { sub: "kokugo", mark: "53", desc: "61", ev: "基礎はあるが得点力(特に現代文記述)に伸びしろ" },
+  { sub: "eigo", mark: "65 / 70", desc: "60", ev: "既に強み。二次配点300点分をさらに伸ばす" },
+  { sub: "chiri", mark: "61", desc: "―", ev: "共通テストのみ。標準" },
+  { sub: "koumin", mark: "67", desc: "―", ev: "共通テストのみ。やや得意" },
+  { sub: "seibutsu", mark: "75", desc: "―", ev: "共通テストのみ。既に得点源、維持でよい" },
+  { sub: "chigaku", mark: "55", desc: "―", ev: "共通テストのみ。相対的に弱い" },
+  { sub: "jouhou", mark: "57", desc: "―", ev: "共通テストのみ。やや弱い" },
+];
+
+const ROTATION = [
+  { wd: "月", sub: "chigaku" },
+  { wd: "火", sub: "jouhou" },
+  { wd: "水", sub: "chiri" },
+  { wd: "木", sub: "koumin" },
+  { wd: "金", sub: "chigaku" },
+  { wd: "土", sub: "jouhou" },
+  { wd: "日", sub: "seibutsu" },
+];
+
+const ALLOCATION = [
+  { label: "数学", pct: "35〜40%", note: "最優先。ⅠA→BC→Ⅱ二次過去問の順で穴を埋める", color: T.gold },
+  { label: "国語", pct: "20〜25%", note: "現代文の記述力強化が鍵", color: T.rose },
+  { label: "英語", pct: "20〜25%", note: "単語・文法の総復習→二次記述・英作文へ移行", color: T.teal },
+  { label: "地理・公民・生物・地学・情報", pct: "15〜20%", note: "曜日ローテーションで回し、生物基礎は軽め・地学基礎と情報を重点的に", color: T.lavender },
+];
+
+const ASSUMPTIONS = [
+  "8/1・8/2:補習なし、11時間",
+  "8/18〜8/31:1日4時間(この期間だけ大幅に時間が減るため、優先順位を絞った構成)",
+  "8/3・8/4の模試:マーク型(理社情含む)→復習に理社情も含める",
+  "8/17の模試:記述型(社会科目=地理・公共政治経済のみ含む、理科基礎は含まない)→復習に地理・公共政治経済を含める",
+  "7/21〜7/31(課外期間):学校の宿題はこの計画の学習時間とは別に対応する想定",
+  "情報の開始日:問題集が手元にないため、情報は7/26以降に開始。7/21・7/25にあった情報の枠は数学の演習時間に振り替え(1日の合計時間は変更なし)",
+];
+
+const RULES = [
+  { title: "優先死守ルール", desc: "遅れが出たら、まず理社情(暗記科目)のローテーションを圧縮する。英数国、特に数学は最後まで死守する。" },
+  { title: "日曜リカバリー", desc: "日曜日はその週の未消化タスクを優先的に回収する日として使ってよい(新しい単元を無理に進めない)。" },
+  { title: "3日ルール", desc: "遅れが3日分以上累積したら、その週は理社情ローテを1回休みにし、浮いた時間を数学・英語に振り替える。" },
+  { title: "特殊日は繰越禁止", desc: "8/10・8/13のようなほぼ学習不可の日による遅れは「仕方ない遅れ」として扱い、他の日を圧縮してまで無理に取り戻そうとしない(体調・集中力を優先)。" },
+  { title: "模試前日ルール", desc: "模試の前日は新しい単元を増やさず、既習範囲の復習・確認に充てる。" },
+  { title: "月末レビュー", desc: "7/31と8/31には必ず「振り返り+翌月計画の微調整」の時間を確保する(この計画では両日とも実力テスト枠に組み込み済み)。" },
+  { title: "理社情の入れ替え基準", desc: "模試や演習で生物基礎以外の科目が大きく崩れた場合は、ローテーションの生物基礎の回をその科目に差し替える。" },
+  { title: "8/18〜8/31(4時間期間)専用ルール", desc: "数学2.0h固定を最優先で死守し、遅れが出た場合は「その日の重点科目(国語/英語/理社情)」を翌日以降にスライドさせる。数学だけは絶対にスキップしない。" },
+  { title: "情報の遅れ対応", desc: "情報は7/28開始で他教科よりスタートが遅い分、総セッション数が少なめ。もし7/28以降にさらに開始が遅れた場合は、8/26・8/29の理社情枠を情報に優先的に割り当て直す。" },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                             */
+/* ------------------------------------------------------------------ */
+const STORAGE_KEY = "chiba-plan-progress";
+const taskId = (date, sub) => date + "__" + sub;
+const fmtH = (h) => (Number.isInteger(h) ? h.toFixed(1) + "h" : h + "h");
+const monthDay = (date) => {
+  const [m, d] = date.split("-");
+  return parseInt(m, 10) + "/" + parseInt(d, 10);
+};
+
+function todayKey() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() === 2026 ? (m + "-" + day) : null;
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+function persistProgress(obj) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+  } catch (e) {
+    console.error("save failed", e);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Small building blocks                                               */
+/* ------------------------------------------------------------------ */
+function ProgressRing({ percent, size = 92, stroke = 9, color = T.gold }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c - (Math.min(100, Math.max(0, percent)) / 100) * c;
+  return (
+    <div style={{ position: "relative", width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={T.border} strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none"
+          strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round"
+          style={{ transition: "stroke-dashoffset 0.6s ease" }} />
+      </svg>
+      <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+        <span style={{ fontFamily: SERIF, fontWeight: 800, fontSize: 22, color: T.text, lineHeight: 1 }}>{Math.round(percent)}%</span>
+        <span style={{ fontSize: 9, color: T.textFaint, marginTop: 2 }}>完了</span>
+      </div>
+    </div>
+  );
+}
+
+function GroupBar({ label, color, pct }) {
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+        <span style={{ fontSize: 12, color: T.textSoft }}>{label}</span>
+        <span style={{ fontSize: 12, color: T.textSoft }}>{Math.round(pct)}%</span>
+      </div>
+      <div style={{ height: 6, borderRadius: 999, background: T.border, overflow: "hidden" }}>
+        <div style={{ height: "100%", width: pct + "%", background: color, borderRadius: 999, transition: "width 0.5s ease" }} />
+      </div>
+    </div>
+  );
+}
+
+function Badge({ children, color, soft, style }) {
+  return (
+    <span style={{ fontSize: 11, fontWeight: 700, color, background: soft, padding: "2px 7px", borderRadius: 6, letterSpacing: 0.2, whiteSpace: "nowrap", ...style }}>
+      {children}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Task row + Day card                                                 */
+/* ------------------------------------------------------------------ */
+function TaskRow({ date, task, checked, onToggle }) {
+  const meta = SUBJECTS[task.sub];
+  return (
+    <button onClick={() => onToggle(taskId(date, task.sub))}
+      style={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 4px", background: "transparent", border: "none", textAlign: "left", cursor: "pointer" }}>
+      <span style={{
+        flexShrink: 0, marginTop: 1, width: 22, height: 22, borderRadius: 7,
+        border: "2px solid " + (checked ? meta.color : T.border),
+        background: checked ? meta.color : "transparent",
+        display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.15s ease",
+      }}>
+        {checked && <CheckIcon size={14} color="#12141C" strokeWidth={3} />}
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2, flexWrap: "wrap" }}>
+          <Badge color={meta.color} soft={meta.soft}>{meta.badge}</Badge>
+          <span style={{ fontSize: 11, color: T.textFaint, display: "flex", alignItems: "center", gap: 3 }}>
+            <ClockIcon size={11} />{fmtH(task.h)}
+          </span>
+        </span>
+        <span style={{ display: "block", fontSize: 13.5, lineHeight: 1.5, color: checked ? T.textFaint : T.text, textDecoration: checked ? "line-through" : "none" }}>
+          {task.t}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+const DayCard = React.forwardRef(function DayCard({ day, isToday, expanded, onToggleExpand, progress, onToggleTask }, ref) {
+  const done = day.tasks.filter((t) => progress[taskId(day.date, t.sub)]).length;
+  const total = day.tasks.length;
+  const allDone = done === total;
+
+  return (
+    <div ref={ref} style={{
+      borderRadius: 18, marginBottom: 12, overflow: "hidden", background: T.card,
+      border: "1px solid " + (isToday ? T.gold : allDone ? "rgba(232,178,72,0.35)" : T.border),
+      boxShadow: isToday ? "0 0 0 3px rgba(232,178,72,0.12)" : "none",
+    }}>
+      <button onClick={onToggleExpand} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "14px 14px", background: "transparent", border: "none", textAlign: "left", cursor: "pointer" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <div style={{ flexShrink: 0, width: 46, height: 46, borderRadius: 12, background: T.cardElevated, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ fontFamily: SERIF, fontWeight: 800, fontSize: 15, color: T.text, lineHeight: 1.1 }}>{monthDay(day.date)}</span>
+            <span style={{ fontSize: 9.5, color: T.textFaint }}>({day.wd})</span>
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 2 }}>
+              {isToday && <Badge color="#12141C" soft={T.gold}>今日</Badge>}
+              {day.exam && <Badge color={T.rose} soft={T.roseSoft}>模試</Badge>}
+              {day.special && <Badge color={T.textSoft} soft={T.borderSoft}>特殊日</Badge>}
+              {allDone && !isToday && <FlameIcon size={13} color={T.gold} />}
+            </div>
+            <p style={{ margin: 0, fontSize: 12.5, color: T.textSoft, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 190 }}>{day.goal}</p>
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+          <span style={{ fontSize: 12, color: allDone ? T.gold : T.textFaint, fontWeight: 700 }}>{done}/{total}</span>
+          <ChevronDownIcon size={16} color={T.textFaint} style={{ transform: expanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s ease" }} />
+        </div>
+      </button>
+
+      {expanded && (
+        <div style={{ padding: "0 14px 12px 14px", borderTop: "1px solid " + T.borderSoft }}>
+          <p style={{ fontSize: 12.5, color: T.textSoft, margin: "12px 0 4px 0", lineHeight: 1.6, fontStyle: "italic" }}>「{day.goal}」</p>
+          <div style={{ marginTop: 4 }}>
+            {day.tasks.map((t) => (
+              <TaskRow key={t.sub} date={day.date} task={t} checked={!!progress[taskId(day.date, t.sub)]} onToggle={onToggleTask} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
+
+/* ------------------------------------------------------------------ */
+/*  Main App                                                            */
+/* ------------------------------------------------------------------ */
+function App() {
+  const [tab, setTab] = useState("checklist");
+  const [progress, setProgress] = useState(() => loadProgress());
+  const [expandedDates, setExpandedDates] = useState(new Set());
+  const [resetArmed, setResetArmed] = useState(false);
+  const dayRefs = useRef({});
+
+  const tKey = todayKey();
+  const todayInRange = tKey && PLAN.some((d) => d.date === tKey);
+
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap";
+    document.head.appendChild(link);
+    return () => { if (link.parentNode) link.parentNode.removeChild(link); };
+  }, []);
+
+  useEffect(() => {
+    let target = tKey && PLAN.some((d) => d.date === tKey) ? tKey : null;
+    if (!target) {
+      const first = PLAN[0].date;
+      const last = PLAN[PLAN.length - 1].date;
+      target = tKey && tKey < first ? first : tKey && tKey > last ? last : first;
+    }
+    setExpandedDates(new Set([target]));
+    setTimeout(() => {
+      const el = dayRefs.current[target];
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 250);
+    // eslint-disable-next-line
+  }, []);
+
+  const saveProgress = (next) => persistProgress(next);
+
+  const toggleTask = (id) => {
+    setProgress((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      saveProgress(next);
+      return next;
+    });
+  };
+
+  const toggleExpand = (date) => {
+    setExpandedDates((prev) => {
+      const next = new Set(prev);
+      if (next.has(date)) next.delete(date); else next.add(date);
+      return next;
+    });
+  };
+
+  const expandAll = () => setExpandedDates(new Set(PLAN.map((d) => d.date)));
+  const collapseAll = () => setExpandedDates(new Set());
+
+  const jumpToToday = () => {
+    if (!tKey) return;
+    setExpandedDates((prev) => new Set(prev).add(tKey));
+    setTimeout(() => {
+      const el = dayRefs.current[tKey];
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  };
+
+  const doReset = () => {
+    if (!resetArmed) {
+      setResetArmed(true);
+      setTimeout(() => setResetArmed(false), 4000);
+      return;
+    }
+    setProgress({});
+    saveProgress({});
+    setResetArmed(false);
+  };
+
+  const stats = useMemo(() => {
+    let totalH = 0, doneH = 0;
+    const groupTotals = {};
+    GROUPS.forEach((g) => (groupTotals[g.key] = { total: 0, done: 0 }));
+    const subToGroup = {};
+    GROUPS.forEach((g) => g.subjects.forEach((s) => (subToGroup[s] = g.key)));
+
+    PLAN.forEach((day) => {
+      day.tasks.forEach((t) => {
+        totalH += t.h;
+        const gKey = subToGroup[t.sub];
+        groupTotals[gKey].total += t.h;
+        if (progress[taskId(day.date, t.sub)]) {
+          doneH += t.h;
+          groupTotals[gKey].done += t.h;
+        }
+      });
+    });
+
+    const daysLeft = (() => {
+      if (!tKey) return null;
+      const end = new Date(2026, 7, 31);
+      const now = new Date(2026, parseInt(tKey.slice(0, 2), 10) - 1, parseInt(tKey.slice(3, 5), 10));
+      return Math.max(0, Math.round((end - now) / 86400000));
+    })();
+
+    return { totalH, doneH, groupTotals, daysLeft, pct: totalH ? (doneH / totalH) * 100 : 0 };
+  }, [progress, tKey]);
+
+  const phaseStats = useMemo(() => {
+    const m = {};
+    PHASES.forEach((p) => (m[p.id] = { total: 0, done: 0 }));
+    PLAN.forEach((day) => {
+      day.tasks.forEach((t) => {
+        m[day.phase].total += 1;
+        if (progress[taskId(day.date, t.sub)]) m[day.phase].done += 1;
+      });
+    });
+    return m;
+  }, [progress]);
+
+  const grouped = useMemo(() => {
+    const byPhase = {};
+    PLAN.forEach((d) => {
+      if (!byPhase[d.phase]) byPhase[d.phase] = [];
+      byPhase[d.phase].push(d);
+    });
+    return byPhase;
+  }, []);
+
+  return (
+    <div style={{ minHeight: "100vh", background: T.bg, fontFamily: SANS, color: T.text, paddingBottom: 96 }}>
+      <div style={{ position: "relative", padding: "22px 18px 18px 18px", overflow: "hidden" }}>
+        <div style={{ position: "absolute", top: -60, left: "50%", transform: "translateX(-50%)", width: 280, height: 200, background: "radial-gradient(circle, rgba(232,178,72,0.16), transparent 65%)", pointerEvents: "none" }} />
+        <div style={{ position: "relative" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+            <GraduationCapIcon size={14} color={T.gold} />
+            <span style={{ fontSize: 11, color: T.textSoft, letterSpacing: 0.5 }}>千葉大学 国際教養学部</span>
+          </div>
+          <h1 style={{ fontFamily: SERIF, fontWeight: 800, fontSize: 24, margin: 0, letterSpacing: 0.5 }}>合格までの42日間</h1>
+          <p style={{ fontSize: 12, color: T.textFaint, margin: "4px 0 18px 0" }}>7/21 → 8/31 学習プラン</p>
+
+          {tab === "checklist" && (
+            <div style={{ background: T.card, border: "1px solid " + T.border, borderRadius: 20, padding: 16, display: "flex", gap: 16, alignItems: "center" }}>
+              <ProgressRing percent={stats.pct} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: T.text, lineHeight: 1 }}>{stats.daysLeft === null ? "―" : "残り " + stats.daysLeft + "日"}</div>
+                    <div style={{ fontSize: 10.5, color: T.textFaint, marginTop: 2 }}>8/31まで</div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: T.textSoft }}>{stats.doneH.toFixed(1)}h / {stats.totalH.toFixed(1)}h</div>
+                    <div style={{ fontSize: 10.5, color: T.textFaint, marginTop: 2 }}>学習時間</div>
+                  </div>
+                </div>
+                {GROUPS.map((g) => (
+                  <GroupBar key={g.key} label={g.label} color={g.color} pct={stats.groupTotals[g.key].total ? (stats.groupTotals[g.key].done / stats.groupTotals[g.key].total) * 100 : 0} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ padding: "0 18px" }}>
+        {tab === "checklist" && (
+          <React.Fragment>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginBottom: 6 }}>
+              <button onClick={expandAll} style={linkBtnStyle}>すべて展開</button>
+              <span style={{ color: T.borderSoft }}>|</span>
+              <button onClick={collapseAll} style={linkBtnStyle}>すべて折りたたむ</button>
+            </div>
+
+            {PHASES.map((phase) => {
+              const days = grouped[phase.id] || [];
+              const ps = phaseStats[phase.id];
+              return (
+                <div key={phase.id} style={{ marginBottom: 6 }}>
+                  <div style={{ position: "sticky", top: 0, zIndex: 5, background: "rgba(12,14,21,0.92)", backdropFilter: "blur(6px)", padding: "10px 2px", marginBottom: 8 }}>
+                    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+                      <span style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 14.5, color: T.text }}>
+                        フェーズ{["①", "②", "③", "④", "⑤", "⑥"][phase.id - 1]} {phase.title}
+                      </span>
+                      <span style={{ fontSize: 11, color: ps.done === ps.total ? T.gold : T.textFaint, fontWeight: 700 }}>{ps.done}/{ps.total}</span>
+                    </div>
+                    <div style={{ fontSize: 10.5, color: T.textFaint, marginTop: 1 }}>{phase.range} ・ {phase.hours}</div>
+                  </div>
+
+                  {days.map((day) => (
+                    <DayCard key={day.date} ref={(el) => (dayRefs.current[day.date] = el)} day={day} isToday={day.date === tKey}
+                      expanded={expandedDates.has(day.date)} onToggleExpand={() => toggleExpand(day.date)} progress={progress} onToggleTask={toggleTask} />
+                  ))}
+                </div>
+              );
+            })}
+          </React.Fragment>
+        )}
+
+        {tab === "overview" && (
+          <div style={{ paddingTop: 14 }}>
+            <SectionTitle>0. 前提と優先順位の考え方</SectionTitle>
+
+            <Card>
+              <CardLabel>配点構造</CardLabel>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 6, marginTop: 6, marginBottom: 8 }}>
+                <span style={{ fontFamily: SERIF, fontWeight: 800, fontSize: 34, color: T.gold, lineHeight: 1 }}>65%</span>
+                <span style={{ fontSize: 12, color: T.textSoft, marginBottom: 3 }}>が二次試験の配点比率</span>
+              </div>
+              <Bullet>共通テスト:475点(傾斜配点)</Bullet>
+              <Bullet>二次試験:国語300点+数学300点+英語300点=900点</Bullet>
+              <Bullet>合計1375点中、二次試験が約65%を占める → 国語・数学・英語(英数国)への投資を最優先にする</Bullet>
+            </Card>
+
+            <Card>
+              <CardLabel>科目別の現状分析</CardLabel>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+                {SUBJECT_ANALYSIS.map((s) => {
+                  const meta = SUBJECTS[s.sub];
+                  return (
+                    <div key={s.sub} style={{ background: T.cardElevated, borderLeft: "3px solid " + meta.color, borderRadius: 10, padding: "9px 10px" }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: T.text, marginBottom: 3 }}>{meta.label}</div>
+                      <div style={{ fontSize: 10.5, color: T.textFaint, marginBottom: 4 }}>共通テスト模試 {s.mark}{s.desc !== "―" ? " ／ 記述 " + s.desc : ""}</div>
+                      <div style={{ fontSize: 11, color: T.textSoft, lineHeight: 1.4 }}>{s.ev}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+
+            <Card>
+              <CardLabel>この計画の時間配分方針</CardLabel>
+              {ALLOCATION.map((a) => (
+                <div key={a.label} style={{ marginTop: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                    <span style={{ fontSize: 12.5, color: T.text, fontWeight: 600 }}>{a.label}</span>
+                    <span style={{ fontSize: 12.5, color: a.color, fontWeight: 700 }}>{a.pct}</span>
+                  </div>
+                  <p style={{ fontSize: 11, color: T.textFaint, margin: 0, lineHeight: 1.5 }}>{a.note}</p>
+                </div>
+              ))}
+            </Card>
+
+            <Card>
+              <CardLabel>確定した前提条件</CardLabel>
+              {ASSUMPTIONS.map((a, i) => (<Bullet key={i}>{a}</Bullet>))}
+            </Card>
+
+            <SectionTitle>1. 理社情ローテーション表</SectionTitle>
+            <Card>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {ROTATION.map((r) => {
+                  const meta = SUBJECTS[r.sub];
+                  return (
+                    <div key={r.wd} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ width: 28, height: 28, borderRadius: 8, background: T.cardElevated, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: T.textSoft, flexShrink: 0 }}>{r.wd}</div>
+                      <Badge color={meta.color} soft={meta.soft}>{meta.label}</Badge>
+                    </div>
+                  );
+                })}
+              </div>
+              <p style={{ fontSize: 11, color: T.textFaint, marginTop: 12, lineHeight: 1.5 }}>弱点の地学基礎・情報は週2回、標準の地理・公共政経は週1回、得意な生物基礎は週1回の維持確認、という配分です。</p>
+            </Card>
+
+            <SectionTitle>2. フェーズ構成</SectionTitle>
+            <Card>
+              <div style={{ position: "relative" }}>
+                {PHASES.map((p, i) => (
+                  <div key={p.id} style={{ display: "flex", gap: 12, paddingBottom: i === PHASES.length - 1 ? 0 : 16 }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
+                      <div style={{ width: 26, height: 26, borderRadius: "50%", background: T.goldSoft, color: T.gold, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, fontFamily: SERIF }}>{p.id}</div>
+                      {i !== PHASES.length - 1 && <div style={{ width: 1, flex: 1, background: T.border, marginTop: 4 }} />}
+                    </div>
+                    <div style={{ paddingBottom: 2 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{p.title}</div>
+                      <div style={{ fontSize: 10.5, color: T.textFaint, margin: "2px 0 4px 0" }}>{p.range} ・ {p.hours}</div>
+                      <div style={{ fontSize: 11.5, color: T.textSoft, lineHeight: 1.4 }}>{p.theme}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {tab === "rules" && (
+          <div style={{ paddingTop: 14 }}>
+            <SectionTitle>4. 計画が遅れたときの調整ルール</SectionTitle>
+            {RULES.map((r) => (
+              <Card key={r.title}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: T.gold, marginBottom: 4 }}>{r.title}</div>
+                <div style={{ fontSize: 12, color: T.textSoft, lineHeight: 1.6 }}>{r.desc}</div>
+              </Card>
+            ))}
+
+            <SectionTitle>補足</SectionTitle>
+            <Card>
+              <p style={{ fontSize: 12, color: T.textSoft, lineHeight: 1.7, margin: 0 }}>
+                この計画は8/31までのものです。9月以降は2学期の予定(補習・部活等)を踏まえて再設計が必要になるので、その際は改めて相談してください。特に8/18〜8/31は1日4時間と時間が大きく減るため、国語・英語・理社情を毎日均等に回すことを諦め、数学だけを死守する設計にしています。また、情報は問題集が届き次第7/28から始める前提で組んでいるので、実際の入手時期がずれた場合は教えてください。
+              </p>
+            </Card>
+
+            <div style={{ display: "flex", justifyContent: "center", marginTop: 8, marginBottom: 8 }}>
+              <button onClick={doReset} style={{
+                display: "flex", alignItems: "center", gap: 6,
+                background: resetArmed ? "rgba(221,143,166,0.14)" : "transparent",
+                border: "1px solid " + (resetArmed ? T.rose : T.border),
+                color: resetArmed ? T.rose : T.textFaint,
+                borderRadius: 999, padding: "8px 16px", fontSize: 12, cursor: "pointer",
+              }}>
+                <RotateCcwIcon size={13} />
+                {resetArmed ? "もう一度タップで進捗を消去" : "進捗をリセット"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {tab === "checklist" && todayInRange && (
+        <button onClick={jumpToToday} style={{
+          position: "fixed", right: 16, bottom: 84, display: "flex", alignItems: "center", gap: 6,
+          background: T.gold, color: "#12141C", border: "none", borderRadius: 999, padding: "10px 14px",
+          fontSize: 12, fontWeight: 700, boxShadow: "0 6px 18px rgba(232,178,72,0.35)", cursor: "pointer", zIndex: 20,
+        }}>
+          <CalendarIcon size={14} />
+          今日へ
+        </button>
+      )}
+
+      <div style={{
+        position: "fixed", left: 0, right: 0, bottom: 0, background: "rgba(23,26,37,0.95)",
+        backdropFilter: "blur(10px)", borderTop: "1px solid " + T.border, display: "flex",
+        paddingBottom: "env(safe-area-inset-bottom, 0px)", zIndex: 30,
+      }}>
+        <TabButton icon={ListChecksIcon} label="チェックリスト" active={tab === "checklist"} onClick={() => setTab("checklist")} />
+        <TabButton icon={BookOpenIcon} label="計画概要" active={tab === "overview"} onClick={() => setTab("overview")} />
+        <TabButton icon={RotateCcwIcon} label="調整ルール" active={tab === "rules"} onClick={() => setTab("rules")} />
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tiny shared components                                              */
+/* ------------------------------------------------------------------ */
+const linkBtnStyle = { background: "transparent", border: "none", color: T.textFaint, fontSize: 11.5, cursor: "pointer", padding: 0 };
+
+function SectionTitle({ children }) {
+  return <h2 style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 15, color: T.text, margin: "18px 2px 10px 2px" }}>{children}</h2>;
+}
+function Card({ children }) {
+  return <div style={{ background: T.card, border: "1px solid " + T.border, borderRadius: 16, padding: 14, marginBottom: 10 }}>{children}</div>;
+}
+function CardLabel({ children }) {
+  return <div style={{ fontSize: 11.5, color: T.textFaint, letterSpacing: 0.3, fontWeight: 700 }}>{children}</div>;
+}
+function Bullet({ children }) {
+  return (
+    <div style={{ display: "flex", gap: 7, marginTop: 7 }}>
+      <span style={{ color: T.gold, fontSize: 12, lineHeight: 1.6 }}>・</span>
+      <span style={{ fontSize: 12, color: T.textSoft, lineHeight: 1.6 }}>{children}</span>
+    </div>
+  );
+}
+function TabButton({ icon: Icon, label, active, onClick }) {
+  return (
+    <button onClick={onClick} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "10px 4px 8px 4px", background: "transparent", border: "none", cursor: "pointer" }}>
+      <Icon size={19} color={active ? T.gold : T.textFaint} />
+      <span style={{ fontSize: 10, color: active ? T.gold : T.textFaint, fontWeight: active ? 700 : 400 }}>{label}</span>
+    </button>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
